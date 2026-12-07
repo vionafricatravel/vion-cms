@@ -1,1 +1,11 @@
-{"crons":[{"path":"/api/cron","schedule":"0 3 * * *"}]}
+{
+  "crons": [
+    {
+      "path": "/api/cron",
+      "schedule": "0 3 * * *"
+    }
+  ],
+  "env": {
+    "NODE_OPTIONS": "--experimental-require-module"
+  }
+}

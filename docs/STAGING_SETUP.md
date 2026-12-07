@@ -72,6 +72,18 @@ Image imports also require the project confirmation. No migration was applied by
 
 The URL ledger includes literal paths and the explicitly listed destination/accommodation slugs from audit 01. Template patterns and system assets are identified separately. The audit does not enumerate every accommodation slug; compare the actual source export before checking those URLs off. Every row starts unverified. Preserve exact paths or supply a verified 308 destination, including query-string behaviour where applicable.
 
+## Vercel runtime for Firebase Admin
+
+Firebase Admin 14.5.0 uses jwks-rsa 4.1.0, which calls CommonJS `require()` on the ESM-only jose 6.2.15. The CMS externalizes Firebase Admin, so Node loads this dependency chain when the session and workspace routes are imported. Vercel disables `require(esm)` by default. Local Node 24 enables it by default, which can hide the difference.
+
+The non-secret `NODE_OPTIONS=--experimental-require-module` in `vercel.json` opts the Vercel Functions runtime into the module-loading support required by the locked dependencies. Vercel documents project Environment Variables as the preferred place to manage this setting. If the project already defines `NODE_OPTIONS`, retain other needed options and remove any conflicting `--no-experimental-require-module` before deploying. Apply the setting in Production and to Preview if you test a Preview deployment. A new deployment is required for settings to reach its functions.
+
+For `cms.vionafricatravel.com`, check that the Vercel project `vion-cms` builds the organization repository's `development` branch. Use the existing Firebase project and staff records. Verify that the browser Firebase project setting and the server project's settings agree, and set `APP_ORIGIN` to `https://cms.vionafricatravel.com` for the custom domain. Review settings by name without copying values into issue reports.
+
+Check the new deployment in a private browser window. Opening `/workspace` should redirect to `/login`. Signing in with an existing staff account should set the HTTPS-only `vion_session` cookie and open the workspace or finance page for that role. Signing out should clear the cookie and send you back to sign-in. Verify this on the custom domain because the session endpoint checks the configured origin.
+
+[Vercel Node.js runtime configuration](https://vercel.com/docs/functions/runtimes/node-js/advanced-node-configuration)
+
 ## 6. Connected acceptance before release
 
 - Admin, publisher, editor, reservations and viewer accounts have the expected permissions. Direct API calls cannot bypass them. Deactivated staff and revoked sessions are rejected; the last active admin is protected.
