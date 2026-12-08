@@ -27,7 +27,7 @@ The bootstrap command works only before an active administrator exists. Subseque
 
 ## 2. Cloudinary
 
-Use a staging Cloudinary account/environment. Fill CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. No unsigned upload preset is needed. The server authorises a signed upload to the `vion-cms/` public ID prefix, then verifies the uploaded original before adding it to the library. Upload bytes go directly to Cloudinary so the 10 MB allowance works on serverless hosting. These images are intended for published travel content; do not upload passports or confidential customer attachments to this media library.
+Use a staging Cloudinary account/environment. Fill CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY and CLOUDINARY_API_SECRET. In Vercel, put the cloud name in the variable’s value field without the variable name or quotes. Use all three values from the same Cloudinary environment. No unsigned upload preset is needed. The server authorises a signed upload to the `vion-cms/` public ID prefix, then verifies the uploaded original before adding it to the library. Upload bytes go directly to Cloudinary so the 10 MB allowance works on serverless hosting. These images are intended for published travel content; do not upload passports or confidential customer attachments to this media library.
 
 Test JPEG, PNG and WebP upload/reuse from Gallery; reject SVG and a file over 10 MB. Reference an image from a draft and confirm library removal is blocked. Confirm that an unreferenced library removal retains the original in Cloudinary for deliberate retention/cleanup.
 
@@ -49,7 +49,17 @@ The staging sync reads `bookings` in **the configured staging Firebase project**
 
 Use Bookings → Connect website → Sync website requests. Re-run and confirm existing requests are skipped. Check adult/child counts, original received time, legacy departure-date spelling and customization context. Invalid records must be reported rather than invented or discarded. The connector imports new records only; it does not overwrite staff edits when a source document changes later. Each run imports the whole backlog it can reach: requests created in the last 14 days, plus a resumable document-ID sweep for older or untimestamped requests. A run with nothing new does not change the workspace revision. See [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md) §8 for scheduling, alerting and the production project topology decision (G1).
 
-The public website source under `D:\viona-africa` was inspected, not modified. It already has its own email handler for form submissions. Sync never duplicates those acknowledgements.
+The website remains the sender of the team notification and guest acknowledgment. The CMS booking import sends no additional email.
+
+### Immediate website booking delivery
+
+Use the same Firebase project and default Firestore database for the CMS, the website browser's lead writes and the website's server-side enquiry handler. Keep the website form collection and `WEBSITE_BOOKINGS_COLLECTION` aligned with `bookings`.
+
+- **Website Vercel project** — set `CMS_PUBLIC_MODE=cms` and `CMS_PUBLIC_ORIGIN` to the matching CMS HTTPS origin. Confirm `NEXT_PUBLIC_FIREBASE_PROJECT_ID` and `FIREBASE_ADMIN_PROJECT_ID` match.
+- **Both Vercel projects** — set `CMS_BOOKING_SYNC_SECRET` to the same randomly generated server-only secret (at least 32 characters). Use a separate secret for production. Redeploy the CMS before the website.
+- Submit one staging website safari request. Check **Bookings** after the notification completes, the team inbox and the guest confirmation. Run manual sync and verify the request stays as one booking. If the handoff fails, the Firestore source remains available to manual or scheduled sync.
+
+The signed handoff carries a booking ID, project ID and timestamp. The CMS reads the stored request itself. Resend inbound is a separate integration for emails addressed or forwarded to its configured receiving address. Those messages appear under **Integrations → Received booking emails**.
 
 ## 5. Migrate approved local data
 

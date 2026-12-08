@@ -57,16 +57,45 @@ async function importChunk(rows,actor,persistence,policy){
  }
 }
 
-export async function syncBookings(actor,deps={}){
- const db=deps.db??admin().db,persistence=deps.persistence??{snapshot,commit,existing:existingEntries},policy={...SYNC_POLICY,...deps.policy},clock=deps.now??Date.now;
- const projectId=deps.projectId??process.env.FIREBASE_PROJECT_ID,collection=deps.collection??(process.env.WEBSITE_BOOKINGS_COLLECTION||'bookings');
+
+function sourceBooking(doc,projectId){
+ const fields=Object.fromEntries(Object.entries(doc.data()).map(([k,v])=>[k,value(v)]));
+ return mapWebsiteBooking({name:`projects/${projectId}/databases/(default)/documents/bookings/${doc.id}`,fields},projectId);
+}
+
+function bookingSource(deps){
+ const db=deps.db??admin().db;
+ const projectId=deps.projectId??process.env.FIREBASE_PROJECT_ID;
+ const collection=deps.collection??(process.env.WEBSITE_BOOKINGS_COLLECTION||'bookings');
  if(!/^[a-zA-Z0-9_-]+$/.test(collection))throw Error('Invalid booking collection setting.');
  if(!projectId)throw Object.assign(Error('Firebase server configuration is missing.'),{status:503});
+ return {db,projectId,collection};
+}
+
+// Import one saved enquiry as soon as the website sends its notification.
+// The scheduled and manual sync use the same identity and never overwrite staff edits.
+export async function ingestWebsiteBooking(bookingId,actor,deps={}){
+ const {db,projectId,collection}=bookingSource(deps);
+ const persistence=deps.persistence??{snapshot,commit,existing:existingEntries};
+ const doc=await db.collection(collection).doc(bookingId).get();
+ if(!doc.exists||doc.data().bookingStatus!=='requested'){
+  throw Object.assign(Error('Website request was not found.'),{status:404,code:'booking-source-not-found'});
+ }
+ let row;
+ try{row=await sourceBooking(doc,projectId);}
+ catch{throw Object.assign(Error('Website request needs review.'),{status:422,code:'booking-source-invalid'});}
+ const existing=await persistence.existing([['meta','private-booking:'+row.id]]);
+ if(existing.size)return {added:0,skipped:1};
+ return importChunk([row],actor,persistence,{...SYNC_POLICY,...deps.policy});
+}
+export async function syncBookings(actor,deps={}){
+ const {db,projectId,collection}=bookingSource(deps);
+ const persistence=deps.persistence??{snapshot,commit,existing:existingEntries},policy={...SYNC_POLICY,...deps.policy},clock=deps.now??Date.now;
  const cursorRef=db.doc('cms_state/booking-sync'),state=(await cursorRef.get()).data()||{};
  const {docs,scanned,sweep,budgetExceeded}=await collect(db,collection,state,policy,clock);
  const rows=[],invalid=[];
  for(const doc of docs.values()){
-  try{const fields=Object.fromEntries(Object.entries(doc.data()).map(([k,v])=>[k,value(v)]));rows.push(await mapWebsiteBooking({name:`projects/${projectId}/databases/(default)/documents/bookings/${doc.id}`,fields},projectId));}
+  try{rows.push(await sourceBooking(doc,projectId));}
   catch{invalid.push(doc.id);}
  }
  const known=await persistence.existing(rows.map(row=>['meta','private-booking:'+row.id]));

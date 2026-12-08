@@ -82,6 +82,11 @@ test('Every staff API route verifies the session and every mutation verifies its
  const exempt=/[\\/](public|webhooks|cron|csp-report)[\\/]/;
  for(const file of files){
   const source=await readFile(file,'utf8'),rel=file.slice(root.length);
+  if(rel.replaceAll('\\','/')==='bookings/ingest/route.ts'){
+   assert(source.includes('authorizeWebsiteBooking(signed,req.headers.get('));
+   assert(source.indexOf('authorizeWebsiteBooking(signed')<source.indexOf('await ingestWebsiteBooking('));
+   continue;
+  }
   if(exempt.test(file)){if(/[\\/]cron[\\/]/.test(file))assert(/timingSafeEqual/.test(source),'cron must check its secret');continue;}
   const sessionRoute=/[\\/]auth[\\/]session[\\/]/.test(file);
   if(!sessionRoute)assert(/requireActor\(\)/.test(source),rel+' does not verify the staff session');

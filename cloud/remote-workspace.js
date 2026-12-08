@@ -6,7 +6,34 @@ for(const service of ['accommodationInline','content','site','taxonomies','defau
 // Uploads go straight to Cloudinary. Several files can upload at once, but their finalize steps run one at a
 // time because each one commits a workspace revision. Large photos are resized in the browser first.
 let finalizing=Promise.resolve();
-async function addImage(original,metadata={}){const inspected=await optimizeForUpload(original);const signed=await fetch('/api/media/signature',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({fileName:inspected.info.fileName,type:inspected.info.type,size:inspected.blob.size,metadata})});const upload=await signed.json();if(!signed.ok)throw Error(upload.error);const form=new FormData();form.set('file',inspected.blob,inspected.info.fileName);for(const [key,value] of Object.entries(upload.fields))form.set(key,String(value));const provider=await fetch(upload.url,{method:'POST',body:form});if(!provider.ok)throw Error('Image upload failed. Please try again.');const finish=finalizing.then(()=>fetch('/api/media/finalize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:upload.uploadId})}));finalizing=finish.catch(()=>{});const final=await finish,data=await final.json();if(!final.ok)throw Error(data.error);return data.asset;}
+async function addImage(original,metadata={}){
+ const inspected=await optimizeForUpload(original);
+ const signed=await fetch('/api/media/signature',{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({fileName:inspected.info.fileName,type:inspected.info.type,size:inspected.blob.size,metadata})
+ });
+ const upload=await signed.json().catch(()=>({}));
+ if(!signed.ok){
+  if(upload.code==='cloudinary-configuration')throw Error('Cloudinary upload settings are missing or invalid. Ask a CMS administrator to check them.');
+  throw Error(upload.error||'The CMS could not start the upload.');
+ }
+ const form=new FormData();
+ form.set('file',inspected.blob,inspected.info.fileName);
+ for(const [key,value] of Object.entries(upload.fields))form.set(key,String(value));
+ const provider=await fetch(upload.url,{method:'POST',body:form});
+ if(!provider.ok){
+  const response=await provider.json().catch(()=>null);
+  if(/^Invalid cloud_name\b/i.test(response?.error?.message||''))throw Error('Cloudinary did not recognize the configured cloud name. Ask a CMS administrator to check it.');
+  throw Error('Cloudinary rejected the image upload. Please try again.');
+ }
+ const finish=finalizing.then(()=>fetch('/api/media/finalize',{
+  method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({uploadId:upload.uploadId})
+ }));
+ finalizing=finish.catch(()=>{});
+ const final=await finish,data=await final.json().catch(()=>({}));
+ if(!final.ok)throw Error(data.error||'The CMS could not verify the uploaded image.');
+ return data.asset;
+}
 ws.media=new Proxy(ws.remote.media,{get(target,method){if(method==='add')return addImage;if(method==='displayUrl')return (id,width)=>'/api/media/'+encodeURIComponent(id)+(width?'?w='+Math.round(width):'');if(method==='getBlob')return async id=>{const response=await fetch('/api/media/'+encodeURIComponent(id));if(response.status===404)return null;if(!response.ok)throw Error('Image could not be loaded.');return response.blob();};return target[method];}});
 ws.loadContext=()=>ws.content.loadContext();return ws;
 }
