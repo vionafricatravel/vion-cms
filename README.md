@@ -1,5 +1,4 @@
 # Vion Africa Travel CMS
-
 The approved CMS now has a Next.js server application using Tailwind CSS, Firebase Authentication/Firestore, Cloudinary and Resend. The original browser preview remains for reference and backup export.
 
 ## Start the new application
