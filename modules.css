@@ -312,8 +312,10 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .preview-frame { background: #fff; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
 .preview-page { padding: 0 0 28px; }
 .preview-hero { margin: 0; aspect-ratio: 21 / 8; border-radius: 0; }
-.preview-hero.img-box img, figure.preview-hero .img-box { width: 100%; height: 100%; border-radius: 0; }
-figure.preview-hero { position: relative; }
+.preview-hero.img-box img, figure.preview-hero > .img-box { width: 100%; border-radius: 0; }
+figure.preview-hero { position: relative; aspect-ratio: auto; }
+figure.preview-hero > .img-box { aspect-ratio: 21 / 8; }
+figure > figcaption { font-style: italic; text-align: center; overflow-wrap: anywhere; }
 figure.preview-hero figcaption, .gallery-item figcaption { font-size: 11px; color: var(--muted); padding: 6px 28px 0; }
 .preview-head { padding: 22px 28px 6px; }
 .preview-head h1 { font-size: 30px !important; }
