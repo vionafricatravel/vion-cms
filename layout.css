@@ -171,6 +171,10 @@ td{color:#141414;font-size:12px;font-weight:600}
 .writing-strike { text-decoration: line-through; }
 .writing-highlight { text-shadow: 0 0 3px #be9844; }
 .rich-writing-area { min-height: 230px; padding: 12px 16px; overflow-wrap: anywhere; line-height: 1.55; }
+/* Normal article text is regular weight; semantic headings and explicit
+   bold runs are the only default bold text. */
+:is(.rich-writing-area, .formatted-writing) { font-weight: 400; }
+:is(.rich-writing-area, .formatted-writing) :is(strong, b) { font-weight: 700; }
 .rich-writing-area:focus { outline: 2px solid #9f7618; outline-offset: -2px; }
 .rich-writing-area ol, .formatted-writing ol { list-style: decimal; padding-inline-start: 1.6em; }
 .rich-writing-area ul, .formatted-writing ul { list-style: disc; padding-inline-start: 1.6em; }
@@ -240,6 +244,11 @@ td{color:#141414;font-size:12px;font-weight:600}
 .formatted-writing a:is(:hover, :focus-visible) {
   color: #0b3159;
   text-decoration-thickness: 2px;
+}
+/* A colour applied before or after linking may be on an ancestor span.
+   Honour it without changing the default colour of an unstyled link. */
+:is(.rich-writing-area, .formatted-writing) :is([style^="color:"], [style*=";color:"], [style*="; color:"], font[color]) a {
+  color: inherit;
 }
 
 .loading-status { display: flex; align-items: center; gap: 10px; }

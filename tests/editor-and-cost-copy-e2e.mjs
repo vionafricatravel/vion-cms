@@ -136,6 +136,68 @@ try {
  await page.locator('#review-slug').fill('serengeti-safari-guide');
  await page.locator('#review-seoTitle').fill('Serengeti Safari Guide | Wildlife & Best Time to Visit');
  await page.locator('#review-seoDescription').fill('Discover Serengeti National Park and the Great Migration.');
+
+ // Blog media fields appear before publication date, and rich formatting
+ // round-trips through the real editor and draft preview.
+ const order=await page.locator('.review-form').evaluate(form=>[...form.children].map(node=>node.querySelector('label, h2')?.textContent?.trim()||''));
+ const position=label=>order.findIndex(value=>value.startsWith(label));
+ ok(['Blog tags','Cover image','Cover alt text','Additional images','Publication date','Article'].every((label,index,labels)=>position(label)>=0&&(index===0||position(label)>position(labels[index-1]))),'Blog media and alt text follow tags and precede publication date and article');
+ const selectBlogText=async(word,collapse=false)=>body.evaluate((el,{word,collapse})=>{
+   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+   let node;
+   while((node=walker.nextNode()))if(node.data.includes(word)){
+     const start=node.data.indexOf(word), range=document.createRange();
+     range.setStart(node,start);range.setEnd(node,start+word.length);
+     if(collapse)range.collapse(false);
+     const selection=getSelection();selection.removeAllRanges();selection.addRange(range);
+     el.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));return true;
+   }
+   throw Error('Could not select '+word);
+ },{word,collapse});
+ const styleOfText=async(locator,word)=>locator.evaluate((el,word)=>{
+   const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
+   let node;while((node=walker.nextNode()))if(node.data.includes(word)){
+     const style=getComputedStyle(node.parentElement);
+     return {weight:style.fontWeight,color:style.color};
+   }
+   return null;
+ },word);
+ const blogTools=page.locator('.blog-writing-editor .writing-toolbar');
+ await body.fill('Bold seed');
+ await selectBlogText('Bold seed');
+ await blogTools.getByRole('button',{name:'Bold',exact:true}).click();
+ ok(Number((await styleOfText(body,'Bold seed')).weight)>=700,'Explicit bold text is bold in the blog editor');
+ await selectBlogText('Bold seed',true);
+ await body.evaluate(el=>{
+   const data=new DataTransfer();
+   data.setData('text/plain',' plain pasted text');
+   data.setData('text/html','<strong> plain pasted text</strong>');
+   el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+ });
+ ok(Number((await styleOfText(body,'plain pasted text')).weight)===400,'Pasting into normal article text ignores copied and active bold formatting');
+ await body.evaluate(el=>{
+   const selection=getSelection(), range=document.createRange();
+   range.selectNodeContents(el);selection.removeAllRanges();selection.addRange(range);
+   el.dispatchEvent(new KeyboardEvent('keyup',{bubbles:true}));
+   const data=new DataTransfer();data.setData('text/plain','A normal link and bold word');
+   data.setData('text/html','<b>A normal link and bold word</b>');
+   el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:data,bubbles:true,cancelable:true}));
+ });
+ ok(Number((await styleOfText(body,'A normal link and bold word')).weight)===400,'Pasting over mixed bold and normal content creates regular text');
+ await selectBlogText('normal link');
+ await blogTools.getByRole('button',{name:'Link',exact:true}).click();
+ const blogLink=page.getByRole('dialog',{name:'Link selected text'});
+ await blogLink.getByLabel('Link URL').fill('https://example.com/blog');
+ await blogLink.getByRole('button',{name:'Apply link',exact:true}).click();
+ await body.getByRole('link',{name:'normal link',exact:true}).waitFor();
+ await selectBlogText('normal link');
+ await blogTools.getByLabel('Text colour').fill('#000000');
+ ok((await styleOfText(body,'normal link')).color==='rgb(0, 0, 0)'&&await body.getByRole('link',{name:'normal link',exact:true}).getAttribute('href')==='https://example.com/blog','A linked word can use black text without losing its URL');
+ await selectBlogText('bold word');
+ await blogTools.getByRole('button',{name:'Bold',exact:true}).click();
+ await page.getByRole('button',{name:'Preview current draft'}).click();
+ const formattedDraft=page.locator('.review-article .formatted-writing');
+ ok((await styleOfText(formattedDraft,'normal link')).color==='rgb(0, 0, 0)'&&Number((await styleOfText(formattedDraft,'bold word')).weight)>=700,'Black linked text and explicit bold survive serialization into the CMS preview');
  await body.fill('Why Visit the Serengeti?');
  await style.selectOption('h2');
  await body.press('End');
@@ -145,6 +207,7 @@ try {
  await page.getByRole('button',{name:'Preview current draft'}).click();
  const draft=page.locator('.review-article .formatted-writing');
  ok(await draft.locator('h2').innerText()==='Why Visit the Serengeti?'&&await draft.locator('h3').innerText()==='The Great Migration','Blog draft keeps the heading levels the writer chose');
+ ok(Number(await draft.locator('h2').evaluate(el=>getComputedStyle(el).fontWeight))>=700&&Number(await draft.locator('h3').evaluate(el=>getComputedStyle(el).fontWeight))>=700,'H2 and H3 are bold by their heading style');
  ok((await page.locator('.review-seo').innerText()).includes('serengeti-safari-guide')&&await draft.getByText('Discover Serengeti National Park and the Great Migration.',{exact:true}).count()===0,'Blog metadata and slug stay separate from the article body');
  await page.getByRole('button',{name:'Save draft',exact:true}).click();
  await page.getByText('Saved in this browser',{exact:true}).waitFor();
@@ -156,7 +219,7 @@ try {
  await body.press('Enter');
  await page.keyboard.insertText('Serengeti at a glance');
  await style.selectOption('h1');
- ok(await body.locator('h1').innerText()==='Serengeti at a glance','H1 formats an article heading');
+ ok(await body.locator('h1').innerText()==='Serengeti at a glance'&&Number(await body.locator('h1').evaluate(el=>getComputedStyle(el).fontWeight))>=700,'H1 formats a bold article heading');
  await body.press('End');
  await body.press('Enter');
  await style.selectOption('p');

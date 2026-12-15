@@ -7,6 +7,14 @@ const richPrefix = '@vion-rich:';
 const richTags = new Set(['p','div','h1','h2','h3','strong','b','em','i','u','s','strike','del','span','font','ol','ul','li','a','blockquote','br']);
 
 const assetIdPattern = '[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}';
+const safeColour = /^(?:#[\da-f]{3,8}|rgba?\([\d,. %]+\)|transparent)$/i;
+const richStyleValues = {
+  color: safeColour,
+  backgroundColor: safeColour,
+  fontWeight: /^(?:normal|bold|[1-9]00)$/,
+  fontStyle: /^(?:normal|italic)$/,
+  textDecorationLine: /^(?:none|underline|line-through|underline line-through)$/
+};
 
 export function writingAssetIds(text) {
   if (!String(text || '').startsWith(richPrefix)) return [];
@@ -49,13 +57,9 @@ function richFragment(html, sectionLevel) {
       const alignment = node.style.textAlign || node.getAttribute('align');
       if (['left','center','right','justify'].includes(alignment)) element.style.textAlign = alignment;
     }
-    for (const property of ['color','backgroundColor','fontWeight','fontStyle','textDecorationLine']) {
+    for (const [property, allowed] of Object.entries(richStyleValues)) {
       const value = property === 'color' && tag === 'font' ? node.getAttribute('color') : node.style[property];
-      if (value && (property === 'color' || property === 'backgroundColor'
-        ? /^(#[\da-f]{3,8}|rgba?\([\d,. %]+\)|transparent)$/i.test(value)
-        : /^(bold|700|italic|underline|line-through|underline line-through)$/.test(value))) {
-        element.style[property] = value;
-      }
+      if (value && allowed.test(value)) element.style[property] = value;
     }
     return element;
   }
@@ -314,14 +318,59 @@ export function mountWritingEditor(control, {readOnly = false, scope, pickImage,
   }
   function command(name, value = null) {
     restoreSelection();
-    document.execCommand(name, false, value);
+    // Native colour commands can emit legacy <font> elements. Ask for CSS
+    // instead so the chosen colour also works on a linked selection.
+    const colourCommand = name === 'foreColor' || name === 'hiliteColor';
+    if (colourCommand) document.execCommand('styleWithCSS', false, true);
+    try {
+      document.execCommand(name, false, value);
+    } finally {
+      if (colourCommand) document.execCommand('styleWithCSS', false, false);
+    }
+    if (imageSections && name === 'formatBlock' && ['h1','h2','h3'].includes(value)) {
+      // Chromium sometimes retains explicit regular weight from a paragraph
+      // inside a newly formatted heading. The heading itself should define it.
+      const selection = window.getSelection();
+      const selected = selection.rangeCount ? selection.getRangeAt(0) : null;
+      for (const heading of editor.querySelectorAll('h1,h2,h3')) {
+        if (!selected?.intersectsNode(heading)) continue;
+        for (const node of [heading,...heading.querySelectorAll('[style]')]) {
+          if (['normal','400'].includes(node.style.fontWeight)) node.style.removeProperty('font-weight');
+        }
+      }
+    }
     sync();
   }
   for (const event of ['keyup','pointerup','blur']) editor.addEventListener(event,rememberSelection);
   editor.addEventListener('input',sync);
   editor.addEventListener('paste',event=>{
     event.preventDefault();
-    command('insertText',event.clipboardData.getData('text/plain'));
+    const text = event.clipboardData?.getData('text/plain') || '';
+    if (!text) return;
+    rememberSelection();
+    restoreSelection();
+    if (imageSections) {
+      // Plain-text paste must not inherit an active Bold toggle in a normal
+      // paragraph. A heading retains its semantic heading weight.
+      const selection = window.getSelection();
+      const selected = selection.rangeCount ? selection.getRangeAt(0) : null;
+      const start = selected?.startContainer;
+      const element = start?.nodeType === Node.ELEMENT_NODE ? start : start?.parentElement;
+      const heading = element?.closest('h1,h2,h3');
+      const inHeading = heading && heading.contains(selected.endContainer);
+      if (!inHeading) {
+        // A mixed (bold + regular) selection does not report a uniform
+        // queryCommandState. Remove the selection first and clear the
+        // formatting at the actual insertion point.
+        if (selected && !selected.collapsed) document.execCommand('delete', false, null);
+        const current = window.getSelection().anchorNode;
+        const currentElement = current?.nodeType === Node.ELEMENT_NODE ? current : current?.parentElement;
+        if (currentElement?.closest('h1,h2,h3')) document.execCommand('formatBlock', false, 'p');
+        if (document.queryCommandState('bold')) document.execCommand('bold', false, null);
+      }
+    }
+    document.execCommand('insertText',false,text);
+    sync();
   });
   editor.addEventListener('drop',event=>event.preventDefault());
   toolbar.addEventListener('pointerdown',rememberSelection,true);
