@@ -132,6 +132,8 @@ try {
  await linkedPage.close();
  ok(await page.locator('.formatted-writing figcaption').innerText()==='A stop on the safari route','Saved inline image and caption appear in the published preview');
  await open('/blogs/new');
+ const newBlogCategories=await page.locator('#review-categoryId option').allTextContents();
+ ok(newBlogCategories.join('|')==='Select category|Tourism|Safari|Kilimanjaro|Zanzibar|Culture|Community Impact|Travel Guides','New blog form offers exactly the requested built-in journal categories');
  await page.locator('#review-title').fill('The Complete Serengeti Safari Guide');
  await page.locator('#review-slug').fill('serengeti-safari-guide');
  await page.locator('#review-seoTitle').fill('Serengeti Safari Guide | Wildlife & Best Time to Visit');

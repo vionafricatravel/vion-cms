@@ -1,9 +1,18 @@
 import {sectionHeadings,writingAssetIds} from '../components/writing.js';
 // Remaining local review modules. Definitions describe the replacement, not the unseen original admin.
 const f=(key,label,type='text',extra={})=>({key,label,type,...extra});
-export const DEFAULT_BLOG_CATEGORIES = ['Community Impact','Wildlife','Tourism','Culture','Empowering','Healthy','Education','Entertainment','Safari'].map(title=>({
+const blogCategories = titles => titles.map(title=>({
  id:'default-blog-'+title.toLowerCase().replaceAll(' ','-'),title
 }));
+export const CURRENT_BLOG_CATEGORIES = blogCategories(['Tourism','Safari','Kilimanjaro','Zanzibar','Culture','Community Impact','Travel Guides']);
+const LEGACY_BLOG_CATEGORIES = blogCategories(['Wildlife','Empowering','Healthy','Education','Entertainment']);
+// Retain the legacy IDs in validation and the publication feed. Existing
+// articles keep their category and remain discoverable in the All filter.
+export const DEFAULT_BLOG_CATEGORIES = [...CURRENT_BLOG_CATEGORIES,...LEGACY_BLOG_CATEGORIES];
+export function blogCategoriesForEditor(currentId) {
+ const legacy = LEGACY_BLOG_CATEGORIES.find(category=>category.id===currentId);
+ return legacy ? [...CURRENT_BLOG_CATEGORIES,{...legacy,title:legacy.title+' (legacy)'}] : CURRENT_BLOG_CATEGORIES;
+}
 export const DEFINITIONS={
  blogs:{kind:'blog',label:'Blog posts',single:'Blog post',group:'Blogs',nav:'Blog Posts',prefix:'/blog/',fields:[f('title','Title'),f('subtitle','Supporting subheading','text',{optional:true}),f('slug','Slug'),f('categoryId','Category','category'),f('topics','Blog tags (one per line)','lines'),f('coverAssetId','Cover image','image'),f('imageAlt','Cover alt text'),f('gallery','Additional images','gallery',{optional:true}),f('author','Author'),f('seoTitle','SEO title'),f('seoDescription','Meta description','textarea'),f('publishDate','Publication date','date'),f('body','Article','textarea')]},
  categories:{kind:'blogCategory',label:'Blog categories',single:'Blog category',group:'Blogs',nav:'Categories',fields:[f('title','Category name'),f('description','Description','textarea'),f('order','Display order','number')]},

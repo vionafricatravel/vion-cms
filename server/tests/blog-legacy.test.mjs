@@ -1,7 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { domain } from '../domain.mjs';
-import { DEFINITIONS, newDocument, validateDocument, reviewBackupIssues } from '../../src/review/model.js';
+import { CURRENT_BLOG_CATEGORIES, DEFAULT_BLOG_CATEGORIES, blogCategoriesForEditor, DEFINITIONS, newDocument, validateDocument, reviewBackupIssues } from '../../src/review/model.js';
+
+test('Blog category choices match the journal and preserve previously assigned category IDs', async () => {
+  const expected=['Tourism','Safari','Kilimanjaro','Zanzibar','Culture','Community Impact','Travel Guides'];
+  assert.deepEqual(CURRENT_BLOG_CATEGORIES.map(category=>category.title),expected);
+  assert.deepEqual(blogCategoriesForEditor('').map(category=>category.title),expected);
+  assert.equal(blogCategoriesForEditor('default-blog-wildlife').at(-1).title,'Wildlife (legacy)');
+  assert.equal(new Set(DEFAULT_BLOG_CATEGORIES.map(category=>category.id)).size,DEFAULT_BLOG_CATEGORIES.length);
+  const actor={uid:'category-editor',name:'Editor',email:'editor@example.com',role:'admin'};
+  const env=await domain([],actor);
+  try {
+    for (const title of ['Kilimanjaro','Zanzibar','Travel Guides','Wildlife']) {
+      const category=DEFAULT_BLOG_CATEGORIES.find(entry=>entry.title===title);
+      const record=newDocument('blogs');
+      Object.assign(record,{title: title+' guide',slug: category.id,categoryId:category.id});
+      const saved=await env.ws.review.save(record,0);
+      assert.equal(saved.record.categoryId,category.id);
+    }
+  } finally { env.close(); }
+});
 
 test('An older blog draft retains its excerpt after reopening and passes publication and backup validation', async () => {
   const actor = {uid:'legacy-blog-editor',name:'Editor',email:'editor@example.com',role:'admin'};
