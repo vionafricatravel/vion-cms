@@ -141,7 +141,14 @@ try {
  // round-trips through the real editor and draft preview.
  const order=await page.locator('.review-form').evaluate(form=>[...form.children].map(node=>node.querySelector('label, h2')?.textContent?.trim()||''));
  const position=label=>order.findIndex(value=>value.startsWith(label));
- ok(['Blog tags','Cover image','Cover alt text','Additional images','Publication date','Article'].every((label,index,labels)=>position(label)>=0&&(index===0||position(label)>position(labels[index-1]))),'Blog media and alt text follow tags and precede publication date and article');
+ ok(['Blog tags','Additional settings','Cover image','Cover alt text','Additional images','Author','SEO title','Meta description','Publication date','Article'].every((label,index,labels)=>position(label)>=0&&(index===0||position(label)>position(labels[index-1]))),'Blog media, author and SEO settings follow tags and precede publication date and article');
+ const blogNav=page.locator('.nav-group').filter({has:page.locator('.nav-toggle',{hasText:'Blogs'})});
+ const childNav=blogNav.locator('.submenu button').first();
+ await childNav.waitFor();
+ const navStyle=await childNav.evaluate(el=>({height:el.getBoundingClientRect().height,mainHeight:el.closest('.nav-group').querySelector('.nav-toggle').getBoundingClientRect().height,border:getComputedStyle(el).borderTopWidth,radius:getComputedStyle(el).borderTopLeftRadius,background:getComputedStyle(el).backgroundColor}));
+ ok(navStyle.height<navStyle.mainHeight&&navStyle.border==='0px'&&navStyle.radius==='0px'&&navStyle.background==='rgba(0, 0, 0, 0)','Sidebar dropdown items are compact, borderless text');
+ await childNav.hover();
+ ok(await childNav.evaluate(el=>getComputedStyle(el).backgroundColor==='rgba(0, 0, 0, 0)'),'Sidebar dropdown hover remains text-only');
  const selectBlogText=async(word,collapse=false)=>body.evaluate((el,{word,collapse})=>{
    const walker=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);
    let node;

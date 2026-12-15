@@ -42,10 +42,8 @@ td{color:#141414;font-size:12px;font-weight:600}
 .nav-toggle{border:1px solid #e5e7e4;background:#f5f6f3;border-radius:11px;min-height:42px}
 .nav-toggle.active{border-color:#d3ae53;background:#eed99b}
 .nav-toggle:hover{background:#f6edcf;border-color:#d3ae53}
-.submenu{padding:7px 0 0 13px;display:grid;gap:5px}
+.submenu{padding:4px 0 0 16px;display:grid;gap:1px}
 .submenu[hidden]{display:none}
-.submenu button{border:1px solid #e7e8e4;border-radius:9px;background:#fafbf9;padding:8px 10px}
-.submenu button.selected{border-color:#c99e3b;background:#faf0d6;color:#17130a}
 .sidebar-profile,.sidebar-end{border:1px solid #e5e7e4;border-radius:9px;background:#f5f6f3}
 @media(min-width:701px){
  body.sidebar-collapsed{--sidebar:78px}
@@ -125,20 +123,20 @@ td{color:#141414;font-size:12px;font-weight:600}
 }
 
 /* Neutral navigation and dashboard controls. */
-.sidebar :is(.nav-toggle, .submenu button, .sidebar-collapse),
+.sidebar :is(.nav-toggle, .sidebar-collapse),
 #dashboard :is(.btn, .primary-button, .quick-action),
 .topbar :is(.icon-button, .account-button, .account-menu button) {
   background: #f6f7f6;
   border: 1px solid #dfe2df;
   color: #171a18;
 }
-.sidebar :is(.nav-toggle, .submenu button, .sidebar-collapse):hover,
+.sidebar :is(.nav-toggle, .sidebar-collapse):hover,
 #dashboard :is(.btn, .primary-button, .quick-action):hover,
 .topbar :is(.icon-button, .account-button, .account-menu button):hover {
   background: #ecefec;
   border-color: #cdd2ce;
 }
-.sidebar :is(.nav-toggle.active, .submenu button.selected) {
+.sidebar .nav-toggle.active {
   background: #e3e7e4;
   border-color: #bfc7c1;
 }
@@ -148,7 +146,35 @@ td{color:#141414;font-size:12px;font-weight:600}
   outline-color: #424d46;
 }
 .tablist { gap: 6px; }
-.submenu button, .account-menu button { margin-block-end: 4px; }
+.account-menu button { margin-block-end: 4px; }
+/* Child navigation items remain real buttons for keyboard navigation, but
+   visually read like compact, indented text rather than another card. */
+.sidebar .submenu button {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 8px;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  color: #454545;
+}
+.sidebar .submenu button:is(:hover, :focus-visible) {
+  background: transparent;
+  color: #171a18;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sidebar .submenu button.selected { background: transparent; font-weight: 700; color: #171a18; }
+@media (pointer: coarse) { .sidebar .submenu button { min-height: 34px; } }
+.blog-settings-heading { padding-top: 12px; border-top: 1px solid #dfe2df; }
+.blog-settings-heading h2 { font-size: 15px; }
 .add-row, .list-toolbar, .asset-actions, .form-actions { gap: 12px; }
 .asset-tile:hover { border-color: var(--action-gold-border); }
 
@@ -193,7 +219,7 @@ td{color:#141414;font-size:12px;font-weight:600}
 
 /* Interactive controls and route entrances. */
 :is(#moduleRoot, #dashboard, .sidebar, .topbar, .modal)
-:is(button, .btn, .quick-action, .stat):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible) {
+:is(button, .btn, .quick-action, .stat):not(:disabled, [aria-disabled="true"], .submenu button):is(:hover, :focus-visible) {
   background: #000;
   border-color: #000;
   color: #fff;
