@@ -574,6 +574,10 @@
         "overview": {
           "type": "string"
         },
+        "tripCategory": {
+          "type": "string",
+          "enum": ["safari", "daytrip", "zanzibar", "climbing"]
+        },
         "durationDays": {
           "type": [
             "integer",

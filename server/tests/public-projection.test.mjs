@@ -34,7 +34,7 @@ async function seed(){
  const hidden=Object.assign(newRecord('accommodation'),{title:'Quiet Camp',slug:'quiet-camp',type:'Camp',standard:'Mid-range',description:'Private description',destinationId:dest.id,website:'https://camp.example',publicPageEnabled:false,cover:{assetId:img[2],alt:'Camp'},gallery:[{assetId:img[3],alt:'Camp gallery'}]});
  await publish(ws,hidden);
  const day=(n,stay)=>({id:crypto.randomUUID(),dayNumber:n,title:'Day '+n,description:'Drive',destinationIds:[dest.id],accommodationIds:[stay],meals:[],activities:[],photos:n===1?[{assetId:img[5],alt:'Game drive'}]:[]});
- const tour=Object.assign(newRecord('tour'),{title:'Northern',slug:'northern',overview:'Overview',summary:'Summary',durationDays:2,destinationIds:[dest.id],cover:{assetId:img[4],alt:'Car'},itinerary:[day(1,open.id),day(2,hidden.id)],inclusions:['Guide'],exclusions:['Tips'],pricing:{mode:'groupUsd',group2:'700',group4:'600.25',group6:'500'}});
+ const tour=Object.assign(newRecord('tour'),{title:'Northern',slug:'northern',tripCategory:'safari',overview:'Overview',summary:'Summary',durationDays:2,destinationIds:[dest.id],cover:{assetId:img[4],alt:'Car'},itinerary:[day(1,open.id),day(2,hidden.id)],inclusions:['Guide'],exclusions:['Tips'],pricing:{mode:'groupUsd',group2:'700',group4:'600.25',group6:'500'}});
  const published=await publish(ws,tour);
  await ws.content.saveDraft({...published.record,overview:SENTINEL.draft},{expectedVersion:published.record.version});
  const staff=newDocument('users');staff.title='Private staff';staff.email=SENTINEL.directory;let row=await ws.review.save(staff,0);
@@ -232,4 +232,27 @@ test('Incomplete group pricing saves as a draft but cannot be published', () => 
   assert.equal(describePrice(valid).text.replace(/\s+/g,' '),'From USD 500 per person');
   assert(pricingIssues({...valid,group6:'0'}).some(issue=>issue.path==='pricing.group6'));
   assert(comparePricing(valid,{...valid,group6:'499'})>0);
+});
+
+test('Published legacy tours can be classified without changing their slug; draft changes wait for publish',async()=>{
+ const {entries,ids}=await seed();
+ for(const e of entries)if(e.key===ids.tour){
+   if(e.store==='records')delete e.value.record.tripCategory;
+   if(e.store==='published')delete e.value.snapshot.tripCategory;
+ }
+ const d=await domain(entries,actor);
+ try{
+  const old=await d.ws.content.get(ids.tour);
+  const form=recordToForm(old.record);
+  assert.equal(form.tripCategory,'');
+  assert.equal(project(await d.dump()).get('/tours/northern').data.tripCategory,undefined);
+  await assert.rejects(()=>d.ws.content.publish(ids.tour,{expectedVersion:old.record.version}),e=>e.issues?.some(i=>i.path==='tripCategory'));
+  const invalid={...old.record,tripCategory:'arbitrary'};
+  await assert.rejects(()=>d.ws.content.saveDraft(invalid,{expectedVersion:old.record.version}),e=>e.issues?.some(i=>i.path==='tripCategory'));
+  const saved=await d.ws.content.saveDraft({...old.record,tripCategory:'zanzibar'},{expectedVersion:old.record.version});
+  assert.equal(recordToForm(saved.record).tripCategory,'zanzibar');
+  assert.equal(project(await d.dump()).get('/tours/northern').data.tripCategory,undefined);
+  await d.ws.content.publish(ids.tour,{expectedVersion:saved.record.version});
+  assert.equal(project(await d.dump()).get('/tours/northern').data.tripCategory,'zanzibar');
+ }finally{d.close();}
 });

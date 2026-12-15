@@ -19,7 +19,7 @@ export const PUBLIC_FIELDS = Object.freeze({
     'wildlife', 'activities', 'bestTime', 'legacyTravelTips', 'travelTips', 'order', 'featured'],
   accommodation: [...CATALOGUE_BASE, 'destinationId', 'locationName', 'type', 'standard', 'setting', 'description',
     'amenities', 'activities', 'website'],
-  tour: [...CATALOGUE_BASE, 'summary', 'overview', 'durationDays', 'destinationIds', 'typeId', 'typeIds', 'categoryId', 'standardId',
+  tour: [...CATALOGUE_BASE, 'summary', 'overview', 'tripCategory', 'durationDays', 'destinationIds', 'typeId', 'typeIds', 'categoryId', 'standardId',
     'tagIds', 'itinerary', 'inclusions', 'exclusions', 'featured', 'recommendedRank', 'pricing', 'publicRates'],
   dayTrip: [...CATALOGUE_BASE, 'summary', 'overview', 'destinationIds', 'tagIds', 'duration', 'schedule', 'inclusions',
     'exclusions', 'whatToBring', 'featured', 'displayOrder', 'pricing'],

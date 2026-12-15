@@ -5,7 +5,7 @@
 // Paging uses a cursor that carries the last row's sort fields, not an offset: every sort ends with
 // title then id, so the order is total, and the next page starts strictly after the cursor row even if
 // rows were added, removed or edited between requests (no duplicates; a row that moved may move pages).
-import { hasUnpublishedChanges, publicName, compareOptionalNumber } from './records.js';
+import { hasUnpublishedChanges, publicName, compareOptionalNumber, TRIP_CATEGORIES } from './records.js';
 import { routeFor } from './routes.js';
 import { comparePricing, describePrice } from './pricing.js';
 import { compareDayTrips, formatDuration } from './day-trips.js';
@@ -57,13 +57,14 @@ export const LIST_DEFINITIONS = {
   },
   tour: {
     columns: [
+      { label: 'Tour category', cell: env => TRIP_CATEGORIES[env.record.tripCategory] || 'Not assigned' },
       { label: 'Duration', cell: env => (env.record.durationDays ? `${env.record.durationDays} d` : '—') },
       { label: 'Destinations', cell: (env, ctx) => env.record.destinationIds.map(id => destinationTitle(id, ctx)).join(', ') || '—' },
       { label: 'Price', cell: env => describePrice(env.record.pricing).text },
       { label: 'Featured', cell: env => (env.record.featured ? 'Yes' : '') }
     ],
     sorts: { price, rank: { label: 'Recommended rank', compare: compareOptionalNumber('recommendedRank') } },
-    searchText: env => [env.record.title, env.record.slug, env.record.summary].join(' ')
+    searchText: env => [env.record.title, env.record.slug, env.record.summary, TRIP_CATEGORIES[env.record.tripCategory] || 'Not assigned'].join(' ')
   },
   dayTrip: {
     columns: [

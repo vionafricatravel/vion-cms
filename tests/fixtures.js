@@ -58,7 +58,7 @@ export function completeAccommodation(a, destinationId, overrides = {}) {
 export function completeTour(a, destinationIds, overrides = {}) {
   const itinerary = [1, 2].map(n => ({ ...newItineraryDay(n), title: `Day ${n} title`, description: `Day ${n} narrative.` }));
   return {
-    ...newRecord('tour', { title: 'Two Day Serengeti Safari' }), slug: 'two-day-serengeti-safari', overview: 'A short safari.', durationDays: 2,
+    ...newRecord('tour', { title: 'Two Day Serengeti Safari' }), slug: 'two-day-serengeti-safari', tripCategory: 'safari', overview: 'A short safari.', durationDays: 2,
     destinationIds, itinerary, inclusions: ['Park fees'], exclusions: ['Flights'], cover: cover(a, 'Jeep on the plains'), ...overrides
   };
 }

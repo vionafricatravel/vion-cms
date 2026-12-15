@@ -16,6 +16,7 @@ export const ACCOMMODATION_SETTINGS = Object.freeze({ unspecified: 'Not specifie
 // Audit examples only, offered as suggestions; values remain free text (not confirmed business rules).
 export const ACCOMMODATION_TYPE_EXAMPLES = Object.freeze(['Hotel', 'Lodge', 'Campsite']);
 export const ACCOMMODATION_STANDARD_EXAMPLES = Object.freeze(['Luxury', 'Mid range', 'Budget', 'Semi Luxury', 'Normal']);
+export const TRIP_CATEGORIES = Object.freeze({ safari: 'Safari', daytrip: 'Daytrip', zanzibar: 'Zanzibar', climbing: 'Climbing / Trekking' });
 export const MEAL_OPTIONS = Object.freeze(['Breakfast', 'Lunch', 'Dinner']);
 
 // Numeric fields edited as raw text so malformed input can be reported instead of silently dropped.
@@ -67,6 +68,7 @@ export function recordToForm(record) {
   form.gallery = form.gallery || [];
   if (record.kind === 'tour') form.publicRates = form.publicRates || [];
   if (record.kind === 'tour') {
+    form.tripCategory = form.tripCategory || '';
     form.typeIds = [...tourTypeIds(form)];
     form.pricing = { mode: 'request', ...(form.pricing || {}) };
     form.itinerary = (form.itinerary || []).map(day => ({ destinationIds: [], accommodationIds: [], meals: [], activities: [], photos: [], ...day }));
@@ -126,6 +128,7 @@ export function formToRecord(form) {
     record.noDestinationReason = record.destinationId ? '' : String(record.noDestinationReason || '').trim();
   }
   if (record.kind === 'tour') {
+    if (!record.tripCategory) delete record.tripCategory;
     integerField('durationDays', { min: 1, label: 'Duration (days)' });
     integerField('recommendedRank', { min: 0, label: 'Recommended rank', optional: true });
     record.destinationIds = uniqueIds(record.destinationIds);

@@ -17,7 +17,7 @@ export const errorsOnly = issues => issues.filter(i => i.severity === 'error');
 export const hasErrors = issues => issues.some(i => i.severity === 'error');
 const blank = value => !String(value ?? '').trim();
 
-const SCHEMA_FIELD_NAMES = { durationDays: 'Duration (days)', recommendedRank: 'Recommended rank', order: 'Order', displayOrder: 'Display order', 'duration.value': 'Duration', 'duration.unit': 'Duration unit', 'pricing.amount': 'Amount', 'pricing.currency': 'Currency' };
+const SCHEMA_FIELD_NAMES = { tripCategory: 'Tour category', durationDays: 'Duration (days)', recommendedRank: 'Recommended rank', order: 'Order', displayOrder: 'Display order', 'duration.value': 'Duration', 'duration.unit': 'Duration unit', 'pricing.amount': 'Amount', 'pricing.currency': 'Currency' };
 
 // Returns null when valid; otherwise an actionable message. Only absolute http(s) links are allowed.
 export function webUrlMessage(value) {
@@ -199,6 +199,7 @@ function checkKindPublish(record, ctx, issues) {
     if (record.publicPageEnabled === false) issues.push(warning('publicPageEnabled', 'This accommodation has no standalone page. It can be referenced in itineraries.'));
   }
   if (record.kind === 'tour') {
+    need('tripCategory', 'Choose the tour category on the Basics tab.');
     need('overview', 'Write an overview of the tour.');
     const days = record.durationDays;
     if (days == null) issues.push(error('durationDays', 'Enter the tour duration in days.'));

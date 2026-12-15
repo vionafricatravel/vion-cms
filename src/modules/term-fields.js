@@ -22,7 +22,7 @@ function optionLabel(ref, group) {
   return `“${ref.term.label}” — wrong group (${TAXONOMY_NAMESPACES[ref.term.namespace].toLowerCase()})`;
 }
 
-export function termSelect(ed, key, namespace) {
+export function termSelect(ed, key, namespace, { label = TAXONOMY_NAMESPACES[namespace] } = {}) {
   const group = TAXONOMY_NAMESPACES[namespace].toLowerCase();
   const active = namespaceTerms(ed.ctx.taxonomies.values(), namespace).filter(t => t.active !== false);
   const current = ed.model[key];
@@ -30,7 +30,7 @@ export function termSelect(ed, key, namespace) {
   const options = [{ value: '', label: `— No ${group} —` }, ...active.map(t => ({ value: t.id, label: t.label }))];
   if (ref && ref.state !== 'active') options.push({ value: current, label: optionLabel(ref, group) });
   const field = ed.select(key, {
-    label: TAXONOMY_NAMESPACES[namespace], options, emptyValue: null,
+    label, options, emptyValue: null,
     hint: active.length ? `Active ${TAXONOMY_PLURALS[namespace].toLowerCase()} in display order.` : `No active ${TAXONOMY_PLURALS[namespace].toLowerCase()} yet — add them under Tour Packages › Taxonomies.`
   });
   const note = ref && stateNote(ref, group);

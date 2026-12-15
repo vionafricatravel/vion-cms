@@ -7,7 +7,7 @@ import { notice } from '../components/feedback.js';
 import { fieldIdFor } from '../components/fields.js';
 import { createRepeater } from '../components/repeater.js';
 import { galleryField } from '../components/media.js';
-import { MEAL_OPTIONS, newItineraryDay } from './shared/records.js';
+import { MEAL_OPTIONS, TRIP_CATEGORIES, newItineraryDay } from './shared/records.js';
 import { manageTaxonomiesLink, tagsField, termSelect } from './term-fields.js';
 import { pricingSection } from './pricing-section.js';
 
@@ -15,6 +15,7 @@ function basics(ed) {
   return [
     ed.group(null,
       ed.text('title', { label: 'Title', required: true, onInput: () => ed.updateSlugFromTitle?.() }),
+      ed.select('tripCategory', { label: 'Tour category', required: 'publish', options: [{ value: '', label: 'Select tour category' }, ...Object.entries(TRIP_CATEGORIES).map(([value, label]) => ({ value, label }))], hint: 'Controls where this tour appears on the public website. Previously published tours keep their existing placement until you select a category and publish again.' }),
       ed.text('summary', { label: 'Summary', multiline: true, rows: 3, hint: 'Short teaser for cards and listings.' }),
       ed.text('durationDays', { label: 'Duration (days)', required: 'publish', inputmode: 'numeric', placeholder: 'e.g. 5', hint: 'Whole number of days. The itinerary must have exactly this many days to publish.', onInput: () => ed.onDurationInput?.() }),
       ed.checkbox('featured', { label: 'Featured tour' }),
@@ -31,7 +32,7 @@ function classification(ed) {
     h('div', { class: 'form-group' },
       h('h3', { class: 'group-title' }, 'Classification (optional)'),
       notice('info', 'Tour types, categories, standards and tags are managed terms with stable IDs. Their definitions await owner confirmation (B4); no existing CMS values are assumed. Only active terms can be newly chosen; publishing needs them in the published taxonomy.', ' ', manageTaxonomiesLink()),
-      h('div', { class: 'form-grid' }, tagsField(ed, { sectionId: 'classification', namespace: 'type', key: 'typeIds', hint: 'Select all tour types that apply.' }), termSelect(ed, 'categoryId', 'category'), termSelect(ed, 'standardId', 'standard'), tagsField(ed, { sectionId: 'classification' })))
+      h('div', { class: 'form-grid' }, tagsField(ed, { sectionId: 'classification', namespace: 'type', key: 'typeIds', hint: 'Select all tour types that apply.' }), termSelect(ed, 'categoryId', 'category', { label: 'Additional classification' }), termSelect(ed, 'standardId', 'standard'), tagsField(ed, { sectionId: 'classification' })))
   ];
 }
 

@@ -1,5 +1,14 @@
 # Performance and security: implementation and evidence
 
+## 15 December 2026 — faster CMS screen reads and tour classification
+
+- Staff profile lookup now fetches only the authenticated account's profile entry. Static editor schemas and session verification start concurrently.
+- Dashboard, catalogue, editorial and gallery summaries, editor context, and ordinary media/editorial/catalogue lists read the revision-checked persisted snapshot directly. Previously these read-only screens recreated and populated an entire temporary IndexedDB domain per request. Existing authorization, revision checking, server-side draft validation, transaction logic and publication behavior are unchanged; the original domain is still used for mutations.
+- Isolated synthetic benchmark (200 records; median of seven executions, excluding network/provider latency but including clone and wire serialization): dashboard 69.01 → 12.37 ms; tours list 58.53 → 11.65 ms; editor context 62.97 → 17.95 ms; blog list 51.37 → 10.95 ms; media list 44.80 → 10.71 ms. These measure server processing, not end-to-end browser or production latency. Cold instances still load the workspace snapshot; editor context still includes related content. Recheck actual screen timings and region latency on staging.
+- Tour Basics now has an optional-at-draft, required-at-publication fixed public category (Safari, Daytrip, Zanzibar, Climbing / Trekking). It does not replace managed taxonomy IDs. Existing published snapshots are preserved and remain discoverable; staff must edit, choose a category and publish again to apply the new grouping. No data migration, database access, or automatic re-publication.
+- Backwards compatibility and role-isolation checked against the previous domain read results using synthetic data, plus category save and publish validation, public-field allowlist and CMS browser workflow tests.
+
+
 ## Follow-up — 20 November 2026
 
 - **Website dependencies.** The development worktree now resolves Next.js 15.5.29, sanitize-html 2.18.1, Swiper 12.1.2 and sharp 0.35.5. The public registry audit reports 0 critical, 16 high, 23 moderate and 9 low advisories. The remaining advisories need reachability and patch review. The website declares Node 22.12 or newer for the sanitizer. The pnpm build policy retains the prior allowlist explicitly.

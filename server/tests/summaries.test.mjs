@@ -118,3 +118,25 @@ test('The local preview computes the same summaries without a server',async()=>{
   assert.equal(local.bookings.total,remote.bookings.total);assert.equal(local.published,remote.published);}
  finally{d.close();}
 });
+
+test('Fast screen reads equal the original repository and summary results without exposing staff data',async()=>{
+ const entries=(await small.persistence.snapshot()).entries;
+ const {directRead}=await import('../read-summaries.mjs');
+ const {encode}=await import('../wire.mjs');
+ for(const role of ['admin','editor','reservations']){
+  const actor={...admin,role},original=await domain(entries,actor);
+  try{
+   for(const [service,method,args] of [['summaries','dashboard',[{timeZone:'Africa/Dar_es_Salaam'}]],['summaries','cataloguePage',['tour',{limit:12}]],['summaries','bookingPage',[{}]],['summaries','editorialPage',['blogs',{}]],['summaries','mediaPage',[{limit:6}]],['content','list',['tour']],['review','list',['blogs']],['media','list',[]]]){
+    const expected=await original.ws[service][method](...args);
+    assert.deepEqual(encode(directRead(actor,service,method,args,entries)),encode(expected),role+' '+service+'.'+method);
+   }
+   const ctx=await original.ws.content.loadContext();
+   if(role!=='admin')ctx.reviewRecords=ctx.reviewRecords.filter(e=>e.kind!=='staff');
+   assert.deepEqual(encode(directRead(actor,'content','loadContext',[],entries)),encode(ctx));
+   const before=small.persistence.stats.snapshots;
+   const profile=await call(small.persistence,actor,'review','profile');
+   assert.deepEqual(profile,await original.ws.review.profile());
+   assert.equal(small.persistence.stats.snapshots,before,'profile avoids workspace snapshot');
+  }finally{original.close();}
+ }
+});

@@ -32,6 +32,14 @@ try {
  await destinationPreview.waitFor();
  ok(await destinationPreview.locator('strong').first().innerText()==='Momela Lakes:'&&await destinationPreview.locator('li').innerText()==='Walking safaris with a ranger','Destination preview shows Highlights as the website does');
  ok((await page.locator('.preview-section').filter({has:page.getByRole('heading',{name:'Signature Experiences',exact:true})}).innerText()).includes('Paddle past hippos at sunrise.'),'Destination preview shows Signature Experiences');
+ await open('/tours/new');
+ const category=page.locator('#f-tripCategory');
+ ok(JSON.stringify(await category.locator('option').allTextContents())===JSON.stringify(['Select tour category','Safari','Daytrip','Zanzibar','Climbing / Trekking']),'Tour Basics shows the four fixed public categories');
+ await page.locator('#f-title').fill('Test categorized tour');
+ await category.selectOption('climbing');
+ await page.locator('[data-action="save"]').click();
+ await page.waitForURL(/#\/tours\/[0-9a-f-]{36}$/);
+ ok(await category.inputValue()==='climbing','Tour category survives the draft save and reopening');
  await open('/quotations/new');
  const add=page.getByRole('button',{name:'Add itinerary day',exact:true});
  for(let i=0;i<3;i++)await add.click();

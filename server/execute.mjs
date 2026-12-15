@@ -1,4 +1,5 @@
 import {preconditions} from './preconditions.mjs';import {domain} from './domain.mjs';import {snapshot,commit,commitScoped,readValues} from './persistence.mjs';import {requireAccess,READ_METHODS} from './policy.mjs';import {publicProjection} from './publication.mjs';import {scopedWrite,POINT_READS} from './scoped-writes.mjs';import {revalidationJob} from './revalidation.mjs';
+import {directRead} from './read-summaries.mjs';
 const forbiddenStaff=()=>Object.assign(Error('Staff directory is administrator-only.'),{status:403});
 export async function execute(actor,service,method,args=[],persistence={snapshot,commit,commitScoped,readValues}){
  requireAccess(actor,service,method,args);preconditions(service,method,args);
@@ -9,7 +10,13 @@ export async function execute(actor,service,method,args=[],persistence={snapshot
   if(service==='review'&&actor.role!=='admin'&&value?.kind==='staff')throw forbiddenStaff();
   return value??null;
  }
- const before=await persistence.snapshot(),context=await domain(before.entries,actor);
+ // A staff member's profile needs only their own entry, not the entire workspace.
+ if(service==='review'&&method==='profile'&&persistence.readValues){const key='cms-profile:'+actor.uid,raw=(await persistence.readValues([['meta',key]])).get('meta:'+key);return raw?.value||{name:actor.name,email:actor.email,timezone:'Africa/Dar_es_Salaam'};}
+ const before=await persistence.snapshot();
+ if(service==='summaries'||service==='content'&&method==='loadContext'||method==='list'&&(['review','media'].includes(service)||service==='content'&&(!args[0]||typeof args[0]==='string'))){
+  try{return directRead(actor,service,method,args,before.entries);}catch(error){if(!error.status&&!error.code)error.status=422;throw error;}
+ }
+ const context=await domain(before.entries,actor);
  try{
   if(service==='review'&&['get','action','duplicate'].includes(method)&&actor.role!=='admin'){const row=await context.ws.review.get(args[0]);if(row?.kind==='staff')throw forbiddenStaff();}
   if(service==='review'&&method==='list'&&actor.role!=='admin'){return (await context.ws.review.list(...args)).filter(e=>e.kind!=='staff');}
