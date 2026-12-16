@@ -102,7 +102,7 @@ export function termAttention(record, ctx) {
 function checkMedia(record, ctx, issues, publish) {
   for (const ref of assetRefs(record)) {
     const asset = ctx.assets.get(ref.assetId);
-    const where = ref.role === 'gallery' ? `Gallery image ${Number(ref.path.split('.')[1]) + 1}` : ref.role === 'cover' ? 'The cover image' : ref.role === 'itinerary photo' ? 'The itinerary photo' : 'The share image';
+    const where = ref.role === 'gallery' ? `Gallery image ${Number(ref.path.split('.')[1]) + 1}` : ref.role === 'cover' ? 'The cover image' : ref.role === 'itinerary photo' ? 'The itinerary photo' : ref.role === 'schedule photo' ? 'The schedule photo' : 'The share image';
     if (!asset) issues.push(error(ref.path, `${where} is missing from the local media library (asset ${shortId(ref.assetId)}). Remove it or choose another image.`));
     else if (!asset.hasBlob) issues.push((publish ? error : warning)(ref.path, `${where} has metadata but its image file is not stored in this browser. Import the media backup or choose another image.`));
   }
@@ -118,6 +118,9 @@ function checkMedia(record, ctx, issues, publish) {
         'itinerary.' + i + '.photos.' + j + '.alt', 'Add alt text for this day photo, or mark it as decorative.'
       ));
     });
+  });
+  if (record.kind === 'dayTrip') (record.schedule || []).forEach((item, index) => {
+    if (item.photo && blank(item.photo.alt)) issues.push(error('schedule.' + index + '.photo.alt', 'Add alt text for this schedule photo.'));
   });
   const imageIds = new Set(assetRefs(record).filter(r => r.role !== 'share image').map(r => r.assetId));
   if (imageIds.size < 3) issues.push(warning('gallery', `Only ${imageIds.size} image${imageIds.size === 1 ? '' : 's'} (cover + gallery). Three or more are recommended; this does not block publishing.`));

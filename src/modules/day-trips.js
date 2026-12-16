@@ -6,6 +6,7 @@ import { confirmDialog, openDialog } from '../components/dialog.js';
 import { notice } from '../components/feedback.js';
 import { fieldIdFor } from '../components/fields.js';
 import { createRepeater } from '../components/repeater.js';
+import { coverField } from '../components/media.js';
 import { DURATION_LIMITS, copyDefaults, newScheduleItem } from './shared/day-trips.js';
 import { manageTaxonomiesLink, tagsField } from './term-fields.js';
 import { pricingSection } from './pricing-section.js';
@@ -41,16 +42,25 @@ function content(ed) {
     itemLabel: (item, i) => `Schedule item ${i + 1}`,
     emptyText: 'No schedule items. A schedule is optional.',
     onChange: () => ed.changed(),
-    confirmRemove: (item, i) => (item.heading || item.description ? confirmDialog({ title: `Remove schedule item ${i + 1}?`, body: `“${item.heading || 'Untitled item'}” will be removed from this draft.`, confirmLabel: 'Remove item', danger: true }) : true),
-    renderItem: (item, i) => h('div', { class: 'form-grid' },
-      ed.text(`schedule.${i}.heading`, { label: 'Heading', required: 'publish', placeholder: 'e.g. Morning' }),
-      ed.text(`schedule.${i}.description`, { label: 'Description (optional)', multiline: true, rows: 3 }))
+    confirmRemove: (item, i) => (item.heading || item.description || item.photo ? confirmDialog({ title: `Remove schedule item ${i + 1}?`, body: `“${item.heading || 'Untitled item'}” will be removed from this draft.`, confirmLabel: 'Remove item', danger: true }) : true),
+    renderItem: (item, i) => {
+      const itemPath = 'schedule.' + i;
+      return h('div', { class: 'form-grid' },
+        ed.text(itemPath + '.heading', { label: 'Heading', required: 'publish', placeholder: 'e.g. Morning' }),
+        ed.text(itemPath + '.description', { label: 'Description (optional)', multiline: true, rows: 3 }),
+        coverField({
+          path: 'photo', idPath: itemPath + '.photo', label: 'Schedule photo (optional)', required: false,
+          model: item, ctx: ed.ctx, scope: ed.scope, pick: options => ed.pick(options),
+          onChange: ed.changed, readOnly: ed.readOnly,
+          texts: { pickTitle: 'Choose schedule photo', empty: 'No schedule photo selected.', choose: 'Choose or upload photo', remove: 'Remove photo' }
+        }).el);
+    }
   });
   return [
     ed.group(null, ed.text('overview', { label: 'Overview', required: 'publish', multiline: true, rows: 8, hint: 'Plain text. Separate paragraphs with a blank line.' })),
     h('div', { class: 'form-group' },
       h('h3', { class: 'group-title' }, 'Schedule (optional)'),
-      h('p', { class: 'field-hint' }, 'Ordered items with a heading and an optional description, for example parts of the day. This is not a multi-day itinerary: the number of items does not have to match the duration. Use the arrow buttons to reorder; focus stays on the moved item.'),
+      h('p', { class: 'field-hint' }, 'Ordered items with a heading and an optional description, for example parts of the day. Choose a photo for each item to control which image appears beside it. Items without a photo can use saved gallery images in order.'),
       repeater.el,
       ed.readOnly ? null : h('div', { class: 'btn-row' }, button('Add schedule item', { iconName: 'plus', id: fieldIdFor('schedule'), onClick: () => repeater.add(newScheduleItem()) })),
       h('p', { class: 'field-error', id: `${fieldIdFor('schedule')}-error`, hidden: true }))

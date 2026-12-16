@@ -72,6 +72,12 @@ export function publicRecord(kind, record) {
   const fields = PUBLIC_FIELDS[kind];
   if (!fields || !record) return null;
   const out = pick(record, fields);
+  if (kind === 'dayTrip' && Array.isArray(out.schedule)) {
+    out.schedule = out.schedule.map(item => ({
+      ...pick(item, ['id', 'heading', 'description']),
+      ...(item?.photo?.assetId ? { photo: pick(item.photo, ['assetId', 'alt', 'caption']) } : {})
+    }));
+  }
   if (kind === 'accommodation' && record.publicPhoneVisible === true && typeof record.publicPhone === 'string' && record.publicPhone.trim()) {
     out.publicPhone = record.publicPhone.trim();
   }

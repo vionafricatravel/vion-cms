@@ -189,8 +189,10 @@ function tourBody(record, resolver, linkFor, scope) {
 }
 
 // Day trips: optional sections (duration, schedule, exclusions, what to bring) appear only when filled in.
-function dayTripBody(record, resolver, linkFor) {
+function dayTripBody(record, resolver, linkFor, scope) {
   const duration = formatDuration(record.duration);
+  const usedPhotos = new Set([record.cover?.assetId, ...(record.schedule || []).map(item => item.photo?.assetId)]);
+  const galleryPhotos = (record.gallery || []).filter(photo => !usedPhotos.has(photo.assetId));
   return [
     h('div', { class: 'tour-facts' },
       duration ? h('div', null, h('small', null, 'Duration'), h('strong', null, duration)) : null,
@@ -201,12 +203,16 @@ function dayTripBody(record, resolver, linkFor) {
     termTags(record.tagIds || [], resolver),
     record.summary ? h('p', { class: 'lead' }, record.summary) : null,
     section('Overview', prose(record.overview)),
-    record.schedule?.length ? section('Schedule', h('ol', { class: 'itinerary-preview schedule-preview' }, record.schedule.map(item => h('li', null,
-      h('h3', null, item.heading || 'Untitled item'), item.description ? prose(item.description) : null)))) : null,
+    record.schedule?.length ? section('Schedule', h('ol', { class: 'itinerary-preview schedule-preview' }, record.schedule.map(item => {
+      const photo = item.photo || galleryPhotos.shift();
+      return h('li', null, h('div', { class: photo ? 'two-col' : '' },
+        h('div', null, h('h3', null, item.heading || 'Untitled item'), item.description ? prose(item.description) : null),
+        photo ? figure(scope, resolver, photo, 'gallery-item') : null));
+    }))) : null,
     h('div', { class: 'two-col' },
-      section('Included', list(record.inclusions)),
-      record.exclusions?.length ? section('Not included', list(record.exclusions)) : null),
-    record.whatToBring?.length ? section('What to bring', list(record.whatToBring)) : null
+      h('div', null, section('Included', list(record.inclusions)),
+        record.exclusions?.length ? section('Not included', list(record.exclusions)) : null),
+      record.whatToBring?.length ? section('What to bring', list(record.whatToBring)) : null)
   ];
 }
 
@@ -222,7 +228,7 @@ export function renderRecordPage(record, { resolver, scope, linkFor, showSeo = f
       h('p', { class: 'eyebrow' }, KIND_LABELS[record.kind].toUpperCase()),
       h('h1', null, publicName(record))),
     ...body.filter(Boolean),
-    record.gallery?.length ? section('Gallery', h('div', { class: 'preview-gallery' }, record.gallery.map(p => figure(scope, resolver, p, 'gallery-item')))) : null,
+    record.kind !== 'dayTrip' && record.gallery?.length ? section('Gallery', h('div', { class: 'preview-gallery' }, record.gallery.map(p => figure(scope, resolver, p, 'gallery-item')))) : null,
     showSeo ? section('SEO (local preview)', h('dl', { class: 'seo-dl' },
       h('dt', null, 'Canonical route'), h('dd', null, routeFor(record.kind, record.slug) || '(no slug)'),
       h('dt', null, 'Title'), h('dd', null, seoTitle),

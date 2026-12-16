@@ -256,3 +256,44 @@ test('Published legacy tours can be classified without changing their slug; draf
   assert.equal(project(await d.dump()).get('/tours/northern').data.tripCategory,'zanzibar');
  }finally{d.close();}
 });
+
+test('Day trip schedule photos persist, require alt text and are published with their media', async () => {
+  const coverId = crypto.randomUUID();
+  const photoId = crypto.randomUUID();
+  const d = await domain([...image(coverId), ...image(photoId)], actor);
+  try {
+    const destination = newRecord('destination', { title: 'Arusha National Park' });
+    Object.assign(destination, { slug: 'arusha-national-park', overview: 'Forest', bestTime: 'Year-round', cover: { assetId: coverId, alt: 'Forest' } });
+    await publish(d.ws, destination);
+    const trip = newRecord('dayTrip', { title: 'Arusha day trip' });
+    Object.assign(trip, {
+      slug: 'arusha-day-trip',
+      overview: 'A guided day trip from Arusha.',
+      destinationIds: [destination.id],
+      inclusions: ['A guide'],
+      whatToBring: ['Binoculars'],
+      cover: { assetId: coverId, alt: 'Forest' },
+      schedule: [
+        { id: 'morning', heading: 'Morning', description: 'Drive into the park.' },
+        { id: 'afternoon', heading: 'Afternoon', description: 'Look for giraffes.', photo: { assetId: photoId, alt: '', caption: 'Park wildlife' } }
+      ]
+    });
+    const draft = await d.ws.content.saveDraft(formToRecord(recordToForm(trip)).record, { expectedVersion: null });
+    await assert.rejects(
+      d.ws.content.publish(draft.id, { expectedVersion: draft.record.version }),
+      error => error.issues.some(issue => issue.path === 'schedule.1.photo.alt')
+    );
+    const form = recordToForm(draft.record);
+    form.schedule[1].photo.alt = 'Giraffes in the park';
+    const saved = await d.ws.content.saveDraft(formToRecord(form).record, { expectedVersion: draft.record.version });
+    await d.ws.content.publish(saved.id, { expectedVersion: saved.record.version });
+    const feed = project(await d.dump());
+    const item = feed.get('/tours/day-trips/arusha-day-trip');
+    assert.deepEqual(item.data.schedule.map(step => step.heading), ['Morning', 'Afternoon']);
+    assert.deepEqual(item.data.schedule[1].photo, { assetId: photoId, alt: 'Giraffes in the park', caption: 'Park wildlife' });
+    assert.deepEqual(item.data.whatToBring, ['Binoculars']);
+    assert.ok(feed.has('/_media/' + photoId), 'a schedule-only photo is publicly resolvable');
+  } finally {
+    d.close();
+  }
+});

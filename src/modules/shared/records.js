@@ -156,7 +156,12 @@ export function formToRecord(form) {
     record.tagIds = uniqueIds(record.tagIds);
     record.featured = !!record.featured;
     for (const key of ['inclusions', 'exclusions', 'whatToBring']) record[key] = cleanList(record[key]);
-    record.schedule = (record.schedule || []).map(item => ({ id: item.id, heading: String(item.heading || '').trim(), description: String(item.description || '').trim() }));
+    record.schedule = (record.schedule || []).map(item => ({
+      id: item.id,
+      heading: String(item.heading || '').trim(),
+      description: String(item.description || '').trim(),
+      ...(item.photo ? { photo: cleanPlacement(item.photo) } : {})
+    }));
     const parsed = parseDuration(form.duration);
     issues.push(...parsed.issues);
     if (parsed.duration === undefined) delete record.duration; else record.duration = parsed.duration;
@@ -219,6 +224,9 @@ export function assetRefs(record) {
     (day.photos || []).forEach((photo, j) => refs.push({
       path: 'itinerary.' + i + '.photos.' + j, assetId: photo.assetId, role: 'itinerary photo'
     }));
+  });
+  if (record.kind === 'dayTrip') (record.schedule || []).forEach((item, index) => {
+    if (item.photo?.assetId) refs.push({ path: 'schedule.' + index + '.photo', assetId: item.photo.assetId, role: 'schedule photo' });
   });
   if (record.seo?.shareAssetId) refs.push({ path: 'seo.shareAssetId', assetId: record.seo.shareAssetId, role: 'share image' });
   return refs;
