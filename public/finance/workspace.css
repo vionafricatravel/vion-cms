@@ -1,0 +1,66 @@
+main > header { margin-bottom: 18px; }
+main > header h1 { margin: 0; }
+.header-actions, .dialog-actions { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+.dialog-actions { justify-content: end; margin-top: 14px; }
+#finance-page-actions:empty, #notice:empty { display: none; }
+#notice { padding: 10px 14px; border-left: 3px solid #a47b31; background: #f2eddf; }
+button { border: 1px solid #a88848; transition: background-color .15s, color .15s, border-color .15s; }
+button:enabled:hover { background: #262a24; color: white; border-color: #626a58; }
+button:disabled { cursor: not-allowed; opacity: .55; }
+button.danger { background: #fff5f2; color: #872d22; border-color: #ce9b92; }
+button.danger:hover { background: #872d22; color: white; border-color: #872d22; }
+.finance-nav-main {
+  display: block;
+  padding: 10px 13px;
+  border: 1px solid #66685f;
+  border-radius: 8px;
+  color: #fff;
+  text-decoration: none;
+}
+.finance-nav-main:hover, #finance-signout:enabled:hover { background: #48463d; color: white; border-color: #d2b16f; }
+.finance-nav-main[aria-current] { background: #efd590; color: #262a24; border-color: #efd590; font-weight: 700; }
+.finance-subnav { display: grid; padding: 0 0 3px 13px; }
+.finance-subnav button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: #e1e2da;
+  font-size: .9rem;
+  padding: 5px 8px;
+  text-align: left;
+}
+.finance-subnav button:enabled:hover, .finance-subnav .active { color: #f6dc97; background: #383a31; }
+:is(.finance-nav-main,textarea):focus-visible { outline: 3px solid #ac8433; outline-offset: 2px; }
+textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #cbc9bc;
+  border-radius: 8px;
+  padding: 8px;
+  font: inherit;
+}
+.trip-details { display: grid; grid-template-columns: max-content 1fr; gap: 8px 18px; }
+.trip-details dt { font-weight: 650; }
+.trip-details dd { margin: 0; overflow-wrap: anywhere; }
+.trip-summary {
+  border-top: 1px solid #ded9cc;
+  margin-top: 16px;
+  padding-top: 14px;
+  display: grid;
+  gap: 6px;
+}
+.cards + .expense-category { margin-top: 16px; }
+.trip-cost-card { margin: 14px 0; }
+.trip-cost-card h3 { margin: 0; }
+[data-money-field] { grid-column: span 2; min-width: 0; }
+td .checks { white-space: nowrap; flex-wrap: nowrap; gap: 6px; }
+th { white-space: nowrap; }
+.scroll { max-width: 100%; }
+@media (max-width: 840px) {
+  .finance-subnav { width: 100%; display: flex; flex-wrap: wrap; padding: 0; }
+}
+@media (max-width: 650px) {
+  [data-money-field] { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+@media print { body:has(#report-sheet) #report-result { margin: 0; } }
